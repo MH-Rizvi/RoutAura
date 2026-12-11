@@ -309,12 +309,8 @@ async def delete_account(current_user: Any = Depends(get_current_user), db: Sess
     """Permanently delete user account and all associated data."""
     try:
         user_uuid = str(current_user.id)
-        
-        # 1. Purge all vector embeddings mapped to this user
-        from app.services import vector_service
-        vector_service.delete_user_collections(user_uuid)
-        
-        # 2. Hard delete all related database rows
+
+        # Hard delete all related database rows
         # (Order matters to prevent foreign key issues if cascades aren't fully configured)
         db.query(models.Stop).filter(models.Stop.user_id == user_uuid).delete()
         db.query(models.TripHistory).filter(models.TripHistory.user_id == user_uuid).delete()

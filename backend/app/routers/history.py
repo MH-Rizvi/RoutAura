@@ -10,7 +10,7 @@ from sqlalchemy.orm import Session  # pyright: ignore[reportMissingImports]
 from app import models, schemas
 from app.auth import get_current_user
 from app.database import get_db
-from app.services import vector_service, directions_service
+from app.services import directions_service
 import json
 
 
@@ -94,7 +94,6 @@ async def delete_history_entry(
     if history_entry:
         db.delete(history_entry)
         db.commit()
-        vector_service.delete_history_entry(f"history_{history_id}", current_user.id)
     return {"status": "ok"}
 
 
@@ -105,7 +104,6 @@ async def clear_all_history(
 ):
     db.query(models.TripHistory).filter(models.TripHistory.user_id == current_user.id).delete()
     db.commit()
-    vector_service.clear_history(current_user.id)
     return {"status": "ok"}
 
 

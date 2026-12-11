@@ -1,7 +1,7 @@
 
 from __future__ import annotations
 
-from typing import List
+from typing import Any, List
 
 from fastapi import APIRouter, Depends, HTTPException, Query, Response, status  # pyright: ignore[reportMissingImports]
 from sqlalchemy.orm import Session  # pyright: ignore[reportMissingImports]
@@ -17,29 +17,29 @@ router = APIRouter(tags=["trips"])
 
 @router.get("/trips/search", response_model=schemas.TripsSearchResponse)
 async def search_trips(
-    q: str = Query(..., min_length=1, description="Semantic search query"),
+    q: str = Query(..., min_length=1, description="Search query"),
     db: Session = Depends(get_db),
     current_user: Any = Depends(get_current_user),
 ) -> schemas.TripsSearchResponse:
-    """Semantic search over saved trips using ChromaDB vector similarity."""
-    results = vector_service.search_trips(q, current_user.id, top_k=10)
-
-    # Enrich with SQLite data (stop_count, etc.) and build response
-    search_results: List[schemas.TripSearchResult] = []
-    for r in results:
-        metadata = r.get("metadata", {})
-        trip_id = metadata.get("trip_id")
-        if trip_id is None:
-            continue
-        search_results.append(
-            schemas.TripSearchResult(
-                id=trip_id,
-                name=metadata.get("name", ""),
-                stop_count=metadata.get("stop_count", 0),
-                similarity=round(r.get("similarity", 0), 4),
-            )
+    """Fuzzy SQL ILIKE search over saved trips."""
+    pattern = f"%{q.strip()}%"
+    trips = (
+        db.query(models.Trip)
+        .filter(models.Trip.user_id == str(current_user.id))
+        .filter(models.Trip.name.ilike(pattern))
+        .order_by(models.Trip.created_at.desc())
+        .limit(10)
+        .all()
+    )
+    search_results = [
+        schemas.TripSearchResult(
+            id=trip.id,
+            name=trip.name,
+            stop_count=len(trip.stops),
+            similarity=1.0,
         )
-
+        for trip in trips
+    ]
     return schemas.TripsSearchResponse(results=search_results)
 
 
