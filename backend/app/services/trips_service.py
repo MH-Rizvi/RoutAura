@@ -35,6 +35,7 @@ async def create_trip(db: Session, trip_data: schemas.TripCreate, user_id: str) 
             user_id=user_id,
         )
         db.add(db_stop)
+        db.flush()  # Insert per-row so Postgres casts string user_id to uuid without insertmanyvalues VARCHAR cast
 
     db.commit()
     db.refresh(db_trip)
@@ -94,6 +95,7 @@ async def update_trip(
                 user_id=user_id,
             )
             db.add(db_stop)
+            db.flush()  # Insert per-row so Postgres casts string user_id to uuid without insertmanyvalues VARCHAR cast
 
     db.commit()
     db.refresh(trip)
